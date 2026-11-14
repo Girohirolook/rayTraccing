@@ -2,10 +2,24 @@
 #include "ray.hpp"
 #include "vec3.hpp"
 
+#include <cmath>
 #include <iostream>
 
 
+bool hit_sphere(const point3& center, double radius, const ray& r) {
+    vec3 oc = center - r.origin();
+    double a = dot(r.direction(), r.direction());
+    double b = -2.0 * dot(r.direction(), oc);
+    double c = dot(oc, oc) - radius * radius;
+    double discr = b * b - 4 * a * c;
+    return (discr >= 0);
+}
+
 color ray_color(const ray& r) {
+    if (hit_sphere(point3(3, 0, 3), 0.5, r)) {
+        return color(1, 0, 0);
+    }
+
     vec3 unit_direction = unit_vector(r.direction());
     double a = 0.5 * (unit_direction.y() + 1.0);
     return (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0);

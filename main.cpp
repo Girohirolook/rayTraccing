@@ -3,8 +3,6 @@
 #include "hittable_list.hpp"
 #include "sphere.hpp"
 
-
-#include <cmath>
 #include <iostream>
 #include <memory>
 

@@ -24,7 +24,3 @@ inline double random_double(double min, double max) {
 
 
 // Common Headers
-
-#include "color.hpp"
-#include "ray.hpp"
-#include "vec3.hpp"

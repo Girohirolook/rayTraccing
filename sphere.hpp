@@ -4,11 +4,12 @@
 #include "interval.hpp"
 #include "vec3.hpp"
 #include <cmath>
+#include <memory>
 
 
 class sphere: public hittable {
 public:
-    sphere(const point3& center, double radius) : center(center), radius(fmax(0, radius)) {};
+    sphere(const point3& center, double radius, std::shared_ptr<material> mat) : center(center), radius(fmax(0, radius)), mat(mat) {};
 
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         vec3 oc = center - r.origin();
@@ -30,10 +31,12 @@ public:
         rec.p = r.at(root);
         vec3 outword_normal = (rec.p - center) / radius; 
         rec.set_face_normal(r, outword_normal);
+        rec.mat = mat;
 
         return true;
     }
 private:
     point3 center;
     double radius;
+    std::shared_ptr<material> mat;
 };

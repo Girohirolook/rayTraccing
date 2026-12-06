@@ -101,6 +101,7 @@ private:
             if (rec.mat->scatter(r, rec, attenuation, scattered)) {
                 return attenuation * ray_color(scattered, depth - 1, world);
             }
+            return color(0, 0, 0);
         }
         vec3 unit_direction = unit_vector(r.direction());
         double a = 0.5 * (unit_direction.y() + 1.0);

@@ -5,7 +5,9 @@
 #include "geometry.hpp"
 #include "vec3.hpp"
 #include <cmath>
+#include <cstdint>
 #include <iostream>
+#include <vector>
 #include "material.hpp"
 
 
@@ -20,43 +22,6 @@ public:
     point3 lookfrom = point3(0,0,0);
     point3 lookat = point3(0,0,-1);
     vec3 vup = vec3(0,1,0);
-
-
-    void render(const hittable& world) {
-        initialize();
-
-        std::cout << "P3\n" << image_width << ' ' << image_height << "\n255\n";
-        for (int j = 0; j < image_height; j++) {
-            std::clog << "\rScanlines remaining: " << (image_height - j) << ' ' << std::flush;
-            for (int i = 0; i < image_width; i++) {
-                color pixel_color(0, 0, 0);
-                for (int sample = 0; sample < samples_per_pixel; sample++) {
-                    ray r = get_ray(i, j);
-                    pixel_color += ray_color(r, max_depth, world);
-                }
-
-                // point3 pixel_center = pixel00_loc + (i * pixel_delta_u) + (j * pixel_delta_v);
-                // vec3 ray_direction = pixel_center - center;
-
-                // ray r(center, ray_direction);
-
-                // color pixel_color = ray_color(r, world);
-                // write_color()
-                // color pixel_color = color(double(i) / (image_width - 1), double(j) / (image_height - 1), 0);
-                write_color(std::cout, pixel_color * pixel_samples_scale);
-                // std::cout << ir << ' ' << ig << ' ' << ib << '\n';
-            }
-        }
-    }
-
-private:
-    int image_height;
-    double pixel_samples_scale;
-    point3 center;
-    point3 pixel00_loc;
-    vec3 pixel_delta_u;
-    vec3 pixel_delta_v;
-    vec3   u, v, w;
 
 
     void initialize() {
@@ -89,6 +54,51 @@ private:
 
         pixel00_loc = viewport_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
     }
+
+
+    void render(const hittable& world, std::vector<uint32_t>& pixels) {
+        std::cout << "P3\n" << image_width << ' ' << image_height << "\n255\n";
+        for (int y = 0; y < image_height; y++) {
+            std::clog << "\rScanlines remaining: " << (image_height - y) << ' ' << std::flush;
+            for (int x = 0; x < image_width; x++) {
+                color pixel_color(0, 0, 0);
+                for (int sample = 0; sample < samples_per_pixel; sample++) {
+                    ray r = get_ray(x, y);
+                    pixel_color += ray_color(r, max_depth, world);
+                }
+
+                write_color(pixels, x, y, pixel_color * pixel_samples_scale);
+            }
+        }
+    }
+
+private:
+    int image_height;
+    double pixel_samples_scale;
+    point3 center;
+    point3 pixel00_loc;
+    vec3 pixel_delta_u;
+    vec3 pixel_delta_v;
+    vec3 u, v, w;
+
+
+    void write_color(std::vector<uint32_t>& pixels, int x, int y, const color& pixel_color) {
+        double r = pixel_color.x();
+        double g = pixel_color.y();
+        double b = pixel_color.z();
+
+        r = linear_to_gamma(r);
+        g = linear_to_gamma(g);
+        b = linear_to_gamma(b);
+
+        static const interval intensity(0.000, 0.999);
+        int rbyte = int(256 * intensity.clamp(r));
+        int gbyte = int(256 * intensity.clamp(g));
+        int bbyte = int(256 * intensity.clamp(b));
+
+        pixels[y * image_width + x] = (255u << 24) | (rbyte << 16) | (gbyte << 8) | bbyte;
+    }
+
 
     ray get_ray(int i, int j) const {
         auto offset = sample_square();
